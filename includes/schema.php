@@ -81,6 +81,31 @@ add_filter( 'wpseo_schema_organization', function ( $data ) {
 	return $data;
 }, 20 );
 
+/*
+ * Yoast leaves its Organization node out until a company name AND logo are set in its settings.
+ * When that happens, add the business node ourselves under the same @id, so the page still carries
+ * the business facts and nothing that points at #organization dangles.
+ */
+add_filter( 'wpseo_schema_graph', function ( $graph ) {
+	if ( ! is_array( $graph ) ) {
+		return $graph;
+	}
+	$id = home_url( '/' ) . '#organization';
+	foreach ( $graph as $node ) {
+		if ( is_array( $node ) && isset( $node['@id'] ) && $node['@id'] === $id ) {
+			return $graph;
+		}
+	}
+	$graph[] = array_merge(
+		array(
+			'@type' => array( 'Organization', 'HomeAndConstructionBusiness' ),
+			'@id'   => $id,
+		),
+		mmx_business_properties()
+	);
+	return $graph;
+}, 20 );
+
 /**
  * Question and answer pairs from <details><summary> markup in the content (Details blocks or plain HTML).
  *
