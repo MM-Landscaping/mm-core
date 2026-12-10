@@ -21,6 +21,8 @@ add_action( 'parse_request', function () {
 		'> Landscaping and hardscaping company based in ' . $b['locality'] . ', ' . $b['region'] . '. Builds paver patios, retaining walls, driveways, pool decks and outdoor living spaces across ' . implode( ', ', $b['counties'] ) . ', New Jersey. Projects are designed in 3D before work starts.',
 		'',
 		'- Phone: ' . $b['phone'],
+		'- Office: ' . $b['office'],
+		'- Owner: ' . $b['owner'],
 	);
 	if ( $b['email'] ) {
 		$lines[] = '- Email: ' . $b['email'];

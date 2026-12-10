@@ -29,6 +29,11 @@ function mmx_business_properties() {
 		'legalName'  => $b['legal_name'],
 		'url'        => home_url( '/' ),
 		'telephone'  => $b['phone_e164'],
+		'founder'    => array( '@type' => 'Person', 'name' => $b['owner'] ),
+		'contactPoint' => array(
+			array( '@type' => 'ContactPoint', 'telephone' => $b['phone_e164'], 'contactType' => 'sales', 'areaServed' => 'US-NJ' ),
+			array( '@type' => 'ContactPoint', 'telephone' => $b['office_e164'], 'contactType' => 'customer service', 'areaServed' => 'US-NJ' ),
+		),
 		'address'    => $address,
 		'areaServed' => mmx_areas_served(),
 		'priceRange' => '$$',

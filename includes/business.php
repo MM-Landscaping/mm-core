@@ -19,8 +19,11 @@ function mmx_business() {
 	$defaults = array(
 		'name'       => 'MM Landscaping & Hardscaping',
 		'legal_name' => 'MM Landscaping & Hardscaping LLC',
-		'phone'      => '(856) 417-5339',
-		'phone_e164' => '+18564175339',
+		'phone'      => '(856) 896-4191',
+		'phone_e164' => '+18568964191',
+		'office'      => '(856) 378-6759',
+		'office_e164' => '+18563786759',
+		'owner'      => 'Melicas',
 		'email'      => '',              // Not published on the site yet.
 		'hic'        => '13VH13149600',  // NJ Home Improvement Contractor number.
 		'locality'   => 'Monroeville',
