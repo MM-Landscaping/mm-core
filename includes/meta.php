@@ -10,8 +10,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/** Hand-written descriptions for pages that had none. A description typed in Yoast still wins. */
+function mm_description_overrides() {
+	return apply_filters( 'mm_description_overrides', array(
+		'/services/'   => 'Paver patios, retaining walls, driveways, pool decks and landscape design in Gloucester and Camden County, NJ. 3D designs, 5-year warranty. Free estimate.',
+		'/about-us/'   => 'Meet MM Landscaping & Hardscaping, a Monroeville, NJ crew building paver patios, walls and landscapes in Gloucester and Camden County. 4.8 stars on Google.',
+		'/gallery/'    => 'See paver patios, retaining walls, decks, fire pits and landscaping built by MM Landscaping & Hardscaping across Gloucester and Camden County, NJ.',
+		'/reviews/'    => '4.8 stars from 18 Google reviews. Read what Gloucester and Camden County homeowners say about their patio, wall or landscape project with MM Landscaping.',
+		'/blog/'       => 'Hardscaping and landscaping tips for South Jersey homeowners: patio planning, seasonal care and project ideas from MM Landscaping & Hardscaping.',
+	) );
+}
+
 /** Fallback description for the current request. */
 function mm_current_description() {
+	$over = mm_description_overrides();
+	$path = '/' . trim( strtolower( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/', PHP_URL_PATH ) ), '/' ) . '/'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	if ( isset( $over[ $path ] ) ) {
+		return $over[ $path ];
+	}
 	if ( is_singular() ) {
 		return mm_page_description();
 	}

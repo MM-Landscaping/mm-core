@@ -19,6 +19,10 @@ WordPress checks the `main` branch of this repository. When the `Version:` line 
 - `includes/meta.php`: fills empty meta descriptions and Open Graph tags.
 - `includes/sitemaps.php`: one sitemap (Yoast), no author or attachment pages, robots.txt welcome for AI search bots.
 - `includes/redirects.php`: 301 redirect map.
+- `includes/fixes.php`: audit fixes. Menu and body links skip redirects (`/request-a-quote/`, `/contact-us/` go straight to `/free-estimate/`), pages forced indexable or noindex, sitemap leaves out redirecting and noindex pages, titles kept to 60 characters, and the lead-tracking script (`assets/tracking.js`: click-to-call, estimate button clicks, form start, `generate_lead` on the thank-you page).
 - `includes/llms.php`: /llms.txt for AI assistants.
 
 Third-party library in `lib/plugin-update-checker`: Plugin Update Checker by Janis Elsts, MIT license.
+
+## Replacing an older mm-core
+The site already runs a plugin in the `mm-core` folder with the same tracking script. This version includes that script under the same handle (`mm-tracking`), so lead tracking keeps working after you replace it. Before replacing, copy the old folder from your host's file manager as a backup.
