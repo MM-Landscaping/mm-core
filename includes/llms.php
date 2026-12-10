@@ -2,7 +2,7 @@
 /**
  * /llms.txt: a plain-text summary for AI assistants, built from the same facts as the schema.
  *
- * @package mm-core
+ * @package mm-seo-fixes
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -11,10 +11,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 add_action( 'parse_request', function () {
 	$path = trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-	if ( 'llms.txt' !== $path ) {
+	if ( 'llms.txt' !== $path || mmx_old_core_active() ) {
 		return;
 	}
-	$b     = mm_business();
+	$b     = mmx_business();
 	$lines = array(
 		'# ' . $b['name'],
 		'',
@@ -34,12 +34,12 @@ add_action( 'parse_request', function () {
 	foreach ( $b['services'] as $path_slug => $name ) {
 		$page = get_page_by_path( $path_slug );
 		if ( $page && 'publish' === $page->post_status ) {
-			$lines[] = '- [' . $name . '](' . get_permalink( $page ) . '): ' . mm_page_description( $page );
+			$lines[] = '- [' . $name . '](' . get_permalink( $page ) . '): ' . mmx_page_description( $page );
 		}
 	}
 	$lines[] = '';
 	$lines[] = '## More';
-	$more    = array( 'service-areas' => 'Service areas', '3d-design-process' => '3D design and process', 'financing' => 'Financing', 'reviews' => 'Reviews', 'faq' => 'FAQ', 'request-a-quote' => 'Request a free quote' );
+	$more    = array( 'service-areas' => 'Service areas', '3d-design-process' => '3D design and process', 'financing' => 'Financing', 'reviews' => 'Reviews', 'faq' => 'FAQ', 'free-estimate' => 'Request a free estimate' );
 	foreach ( $more as $slug => $label ) {
 		$page = get_page_by_path( $slug );
 		if ( $page && 'publish' === $page->post_status ) {

@@ -5,7 +5,7 @@
  * both WordPress's wp-sitemap.xml and Yoast's sitemap_index.xml. With Yoast active, Yoast's sitemap
  * (which already leaves out noindex pages) becomes the only one.
  *
- * @package mm-core
+ * @package mm-seo-fixes
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -66,7 +66,7 @@ add_filter( 'robots_txt', function ( $output ) {
 	if ( defined( 'WPSEO_VERSION' ) ) {
 		$output = preg_replace( '#^Sitemap:\s*\S*/wp-sitemap\.xml\s*$#mi', '', $output );
 	}
-	$bots = apply_filters( 'mm_ai_search_bots', array( 'OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'DuckAssistBot' ) );
+	$bots = apply_filters( 'mmx_ai_search_bots', array( 'OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'DuckAssistBot' ) );
 	$out  = rtrim( preg_replace( "#\n{3,}#", "\n\n", $output ) ) . "\n\n# AI search and answer assistants may read the site.\n";
 	foreach ( $bots as $bot ) {
 		$out .= 'User-agent: ' . $bot . "\n";

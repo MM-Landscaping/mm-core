@@ -6,7 +6,7 @@
  * - Adds Service on service pages, FAQPage on pages with questions, ItemList on blog and category lists.
  * - Without Yoast: prints the business, WebSite and BreadcrumbList nodes itself.
  *
- * @package mm-core
+ * @package mm-seo-fixes
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,8 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /** Business properties shared by both paths. */
-function mm_business_properties() {
-	$b       = mm_business();
+function mmx_business_properties() {
+	$b       = mmx_business();
 	$address = array_filter( array(
 		'@type'           => 'PostalAddress',
 		'streetAddress'   => $b['street'],
@@ -30,7 +30,7 @@ function mm_business_properties() {
 		'url'        => home_url( '/' ),
 		'telephone'  => $b['phone_e164'],
 		'address'    => $address,
-		'areaServed' => mm_areas_served(),
+		'areaServed' => mmx_areas_served(),
 		'priceRange' => '$$',
 		'makesOffer' => array_values( array_map( function ( $name ) {
 			return array( '@type' => 'Offer', 'itemOffered' => array( '@type' => 'Service', 'name' => $name ) );
@@ -57,7 +57,7 @@ function mm_business_properties() {
 	if ( $b['same_as'] ) {
 		$props['sameAs'] = array_values( $b['same_as'] );
 	}
-	$logo = mm_logo_url();
+	$logo = mmx_logo_url();
 	if ( $logo ) {
 		$props['image'] = $logo;
 	}
@@ -65,13 +65,13 @@ function mm_business_properties() {
 }
 
 /** @id of the business node: Yoast's Organization id when Yoast is active. */
-function mm_business_id() {
+function mmx_business_id() {
 	return defined( 'WPSEO_VERSION' ) ? home_url( '/' ) . '#organization' : home_url( '/' ) . '#business';
 }
 
 /* Yoast: complete its Organization node. */
 add_filter( 'wpseo_schema_organization', function ( $data ) {
-	$data         = array_merge( (array) $data, mm_business_properties() );
+	$data         = array_merge( (array) $data, mmx_business_properties() );
 	$data['@type'] = array( 'Organization', 'HomeAndConstructionBusiness' );
 	return $data;
 }, 20 );
@@ -81,7 +81,7 @@ add_filter( 'wpseo_schema_organization', function ( $data ) {
  *
  * @return array List of [question, answer].
  */
-function mm_collect_faqs( $content ) {
+function mmx_collect_faqs( $content ) {
 	$faqs = array();
 	if ( ! preg_match_all( '#<details[^>]*>\s*<summary[^>]*>(.*?)</summary>(.*?)</details>#si', $content, $matches, PREG_SET_ORDER ) ) {
 		return $faqs;
@@ -97,7 +97,7 @@ function mm_collect_faqs( $content ) {
 }
 
 /** Breadcrumb trail for the current page: Home, ancestors, the page. */
-function mm_breadcrumb_trail() {
+function mmx_breadcrumb_trail() {
 	$trail = array( array( 'Home', home_url( '/' ) ) );
 	if ( is_singular() && ! is_front_page() ) {
 		$post = get_queried_object();
@@ -110,20 +110,20 @@ function mm_breadcrumb_trail() {
 }
 
 /** Nodes this plugin adds to the page. */
-function mm_schema_graph() {
-	$b      = mm_business();
-	$biz_id = mm_business_id();
+function mmx_schema_graph() {
+	$b      = mmx_business();
+	$biz_id = mmx_business_id();
 	$home   = home_url( '/' );
 	$graph  = array();
 
-	if ( ! mm_seo_plugin_active() ) {
-		$graph[] = array_merge( array( '@type' => 'HomeAndConstructionBusiness', '@id' => $biz_id ), mm_business_properties() );
+	if ( ! mmx_seo_plugin_active() ) {
+		$graph[] = array_merge( array( '@type' => 'HomeAndConstructionBusiness', '@id' => $biz_id ), mmx_business_properties() );
 		if ( is_front_page() ) {
 			$graph[] = array( '@type' => 'WebSite', '@id' => $home . '#website', 'url' => $home, 'name' => $b['name'], 'publisher' => array( '@id' => $biz_id ), 'inLanguage' => 'en-US' );
 		}
 		if ( is_singular() && ! is_front_page() ) {
 			$items = array();
-			foreach ( mm_breadcrumb_trail() as $i => $crumb ) {
+			foreach ( mmx_breadcrumb_trail() as $i => $crumb ) {
 				$items[] = array( '@type' => 'ListItem', 'position' => $i + 1, 'name' => $crumb[0], 'item' => $crumb[1] );
 			}
 			$graph[] = array( '@type' => 'BreadcrumbList', '@id' => get_permalink() . '#breadcrumb', 'itemListElement' => $items );
@@ -140,16 +140,16 @@ function mm_schema_graph() {
 				'@id'         => get_permalink( $post ) . '#service',
 				'name'        => $b['services'][ $path ],
 				'serviceType' => $b['services'][ $path ],
-				'description' => mm_page_description( $post ),
+				'description' => mmx_page_description( $post ),
 				'provider'    => array( '@id' => $biz_id ),
-				'areaServed'  => mm_areas_served(),
+				'areaServed'  => mmx_areas_served(),
 				'url'         => get_permalink( $post ),
 			);
 		}
 
 		// Skip pages that already use Yoast's FAQ block, which prints its own FAQPage.
 		if ( false === strpos( $post->post_content, 'wp:yoast/faq-block' ) ) {
-			$faqs = mm_collect_faqs( $post->post_content );
+			$faqs = mmx_collect_faqs( $post->post_content );
 			if ( $faqs && ( 'faq' === $post->post_name || count( $faqs ) >= 2 ) ) {
 				$graph[] = array(
 					'@type'      => 'FAQPage',
@@ -174,11 +174,11 @@ function mm_schema_graph() {
 		}
 	}
 
-	return apply_filters( 'mm_schema_graph', $graph );
+	return apply_filters( 'mmx_schema_graph', $graph );
 }
 
 add_action( 'wp_head', function () {
-	$graph = mm_schema_graph();
+	$graph = mmx_schema_graph();
 	if ( ! $graph ) {
 		return;
 	}

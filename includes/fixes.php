@@ -6,7 +6,7 @@
  *
  * Every list is filterable and lives at the top of its function, so a change is a one-line edit.
  *
- * @package mm-core
+ * @package mm-seo-fixes
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /** Current request path, lower case, with leading and trailing slash. */
-function mm_current_path() {
+function mmx_current_path() {
 	if ( empty( $_SERVER['REQUEST_URI'] ) ) {
 		return '/';
 	}
@@ -25,8 +25,8 @@ function mm_current_path() {
 /* ---------- 1. Internal links go straight to the final page ---------- */
 
 /** Old address => final address. Links to the old one are rewritten in the page, and the old one redirects. */
-function mm_link_rewrites() {
-	return apply_filters( 'mm_link_rewrites', array(
+function mmx_link_rewrites() {
+	return apply_filters( 'mmx_link_rewrites', array(
 		'/request-a-quote/'                                 => '/free-estimate/',
 		'/contact-us/'                                      => '/free-estimate/',
 		'/guides/belgard-vs-techo-bloc-vs-unilock/'         => '/guides/belgard-vs-techo-bloc-vs-cambridge/', // Was a 404; the guide lives at the cambridge address.
@@ -34,12 +34,12 @@ function mm_link_rewrites() {
 }
 
 /** Question and answer pairs found in finished page HTML: <details>/<summary>, or <h3>questions?</h3> on the FAQ page. */
-function mm_faqs_from_html( $html, $is_faq_page = false ) {
+function mmx_faqs_from_html( $html, $is_faq_page = false ) {
 	$main = $html;
 	if ( preg_match( '#<main\b.*?</main>#is', $html, $m ) ) {
 		$main = $m[0];
 	}
-	$faqs = function_exists( 'mm_collect_faqs' ) ? mm_collect_faqs( $main ) : array();
+	$faqs = function_exists( 'mmx_collect_faqs' ) ? mmx_collect_faqs( $main ) : array();
 	if ( ! $faqs && $is_faq_page && preg_match_all( '#<h3\b[^>]*>(.*?)</h3>(.*?)(?=<h[1-6]\b|</section>|</main>)#is', $main, $matches, PREG_SET_ORDER ) ) {
 		foreach ( $matches as $m ) {
 			$q = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $m[1] ) ) );
@@ -53,7 +53,7 @@ function mm_faqs_from_html( $html, $is_faq_page = false ) {
 }
 
 /** Alt text from an upload's file name, or the page heading when the name is a camera code (IMG_2024..., DSC...). */
-function mm_alt_from_src( $src, $fallback ) {
+function mmx_alt_from_src( $src, $fallback ) {
 	$name = preg_replace( '#\.[a-z0-9]+$#i', '', wp_basename( (string) wp_parse_url( $src, PHP_URL_PATH ) ) );
 	$name = preg_replace( '#-(scaled|\d+x\d+|e\d{10,})$#i', '', $name );
 	$name = trim( preg_replace( '#[-_\s.]+#', ' ', $name ) );
@@ -64,7 +64,7 @@ function mm_alt_from_src( $src, $fallback ) {
 }
 
 /** Give uploaded photos with no alt text a description. Existing alt text is never changed. */
-function mm_fill_alt( $html ) {
+function mmx_fill_alt( $html ) {
 	$fallback = '';
 	if ( preg_match( '#<h1\b[^>]*>(.*?)</h1>#is', $html, $h ) ) {
 		$fallback = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $h[1] ) ) );
@@ -81,7 +81,7 @@ function mm_fill_alt( $html ) {
 		if ( ! preg_match( '#\bsrc=["\']([^"\']+)#i', $tag, $src ) ) {
 			return $tag;
 		}
-		$alt = esc_attr( mm_alt_from_src( $src[1], $fallback ) );
+		$alt = esc_attr( mmx_alt_from_src( $src[1], $fallback ) );
 		if ( preg_match( '#\balt=(["\']).*?\1#is', $tag ) ) {
 			return preg_replace( '#\balt=(["\']).*?\1#is', 'alt="' . $alt . '"', $tag, 1 );
 		}
@@ -94,7 +94,7 @@ function mm_fill_alt( $html ) {
  * and its own WebPage. With Yoast active those repeat the completed Organization and Yoast's WebPage, so
  * they are dropped and references point at Yoast's ids. Everything else in the theme's block stays.
  */
-function mm_dedupe_theme_schema( $html ) {
+function mmx_dedupe_theme_schema( $html ) {
 	if ( ! defined( 'WPSEO_VERSION' ) || false === strpos( $html, 'yoast-schema-graph' ) ) {
 		return $html;
 	}
@@ -132,11 +132,11 @@ function mm_dedupe_theme_schema( $html ) {
 }
 
 /** Final HTML pass: links skip redirects, and a FAQPage is added when the page has questions but no FAQ schema. */
-function mm_filter_html( $html ) {
+function mmx_filter_html( $html ) {
 	if ( false === stripos( $html, '<html' ) ) {
 		return $html;
 	}
-	$map  = mm_link_rewrites();
+	$map  = mmx_link_rewrites();
 	$host = preg_quote( wp_parse_url( home_url(), PHP_URL_HOST ), '#' );
 	$html = preg_replace_callback(
 		'#(\shref=)(["\'])(?:https?:)?(?://(?:www\.)?' . $host . ')?(/[^"\'\#?]*)([^"\']*)\2#i',
@@ -146,10 +146,10 @@ function mm_filter_html( $html ) {
 		},
 		$html
 	);
-	$html = mm_fill_alt( $html );
-	$html = mm_dedupe_theme_schema( $html );
+	$html = mmx_fill_alt( $html );
+	$html = mmx_dedupe_theme_schema( $html );
 	if ( is_singular() && false === strpos( $html, '"FAQPage"' ) ) {
-		$faqs = mm_faqs_from_html( $html, 'faq' === get_queried_object()->post_name );
+		$faqs = mmx_faqs_from_html( $html, 'faq' === get_queried_object()->post_name );
 		if ( count( $faqs ) >= 2 ) {
 			$schema = array(
 				'@context'   => 'https://schema.org',
@@ -171,12 +171,12 @@ add_action( 'template_redirect', function () {
 	if ( is_admin() || is_feed() || is_robots() || is_trackback() || ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() ) ) {
 		return;
 	}
-	ob_start( 'mm_filter_html' );
+	ob_start( 'mmx_filter_html' );
 }, 1 );
 
 /* Old addresses still redirect, for bookmarks and other sites' links. */
-add_filter( 'mm_redirect_map', function ( $map ) {
-	return array_merge( $map, mm_link_rewrites(), array(
+add_filter( 'mmx_redirect_map', function ( $map ) {
+	return array_merge( $map, mmx_link_rewrites(), array(
 		'/seo-homepage/'                   => '/',
 		'/seo-homepage/seasonal-services/' => '/',
 		'/seo-homepage/services-areas/'    => '/service-areas/',
@@ -186,11 +186,11 @@ add_filter( 'mm_redirect_map', function ( $map ) {
 		'/seo-homepage/pool-decking/'      => '/pool-decks/',
 		'/seo-homepage/decking/'           => '/custom-decks/',
 		'/seo-homepage/seo-services/'      => '/services/',
-	), mm_junk_page_redirects() );
+	), mmx_junk_page_redirects() );
 } );
 
 /** Leftover template pages with no links to them. Shop pages only when no shop plugin is active. */
-function mm_junk_page_redirects() {
+function mmx_junk_page_redirects() {
 	$map = array( '/sample-page/' => '/', '/homepage/' => '/' );
 	if ( ! class_exists( 'WooCommerce' ) ) {
 		$map += array( '/shop/' => '/', '/cart/' => '/', '/checkout/' => '/', '/my-account/' => '/' );
@@ -201,8 +201,8 @@ function mm_junk_page_redirects() {
 /* ---------- 2. Which pages Google may index ---------- */
 
 /** Pages that must be indexable. Snow removal and Christmas lighting were set to noindex by mistake. */
-function mm_force_index_paths() {
-	return apply_filters( 'mm_force_index_paths', array(
+function mmx_force_index_paths() {
+	return apply_filters( 'mmx_force_index_paths', array(
 		'/snow-removal/',
 		'/christmas-lighting/',
 		'/guides/belgard-vs-techo-bloc-vs-cambridge/',
@@ -210,8 +210,8 @@ function mm_force_index_paths() {
 }
 
 /** Pages that must not be indexed: shop leftovers, sample content, duplicates of real pages, the thank-you page. */
-function mm_force_noindex_paths() {
-	return apply_filters( 'mm_force_noindex_paths', array(
+function mmx_force_noindex_paths() {
+	return apply_filters( 'mmx_force_noindex_paths', array(
 		'/thank-you/', '/sample-page/', '/shop/', '/cart/', '/checkout/', '/my-account/',
 		'/homepage/', '/services-copy/', '/inquiry/',
 		'/south-jersey-hardscaping/', // Google Ads landing page: keep it for ads, keep it out of search so it does not compete with /hardscaping/.
@@ -219,16 +219,16 @@ function mm_force_noindex_paths() {
 }
 
 add_filter( 'wp_robots', function ( $robots ) {
-	$path = mm_current_path();
+	$path = mmx_current_path();
 	if ( is_category() || is_tag() ) {
 		unset( $robots['index'] );
 		$robots['noindex'] = true;
 		$robots['follow']  = true;
-	} elseif ( in_array( $path, mm_force_index_paths(), true ) ) {
+	} elseif ( in_array( $path, mmx_force_index_paths(), true ) ) {
 		unset( $robots['noindex'], $robots['nofollow'] );
 		$robots['index']  = true;
 		$robots['follow'] = true;
-	} elseif ( in_array( $path, mm_force_noindex_paths(), true ) ) {
+	} elseif ( in_array( $path, mmx_force_noindex_paths(), true ) ) {
 		unset( $robots['index'] );
 		$robots['noindex'] = true;
 		$robots['follow']  = true;
@@ -237,14 +237,14 @@ add_filter( 'wp_robots', function ( $robots ) {
 }, 99 );
 
 add_filter( 'wpseo_robots', function ( $robots ) {
-	$path = mm_current_path();
+	$path = mmx_current_path();
 	if ( is_category() || is_tag() ) {
 		return 'noindex, follow';
 	}
-	if ( in_array( $path, mm_force_index_paths(), true ) ) {
+	if ( in_array( $path, mmx_force_index_paths(), true ) ) {
 		return 'index, follow';
 	}
-	if ( in_array( $path, mm_force_noindex_paths(), true ) ) {
+	if ( in_array( $path, mmx_force_noindex_paths(), true ) ) {
 		return 'noindex, follow';
 	}
 	return $robots;
@@ -261,8 +261,8 @@ add_filter( 'wpseo_sitemap_entry', function ( $url, $type = '', $object = null )
 		return $url;
 	}
 	$path    = '/' . trim( strtolower( (string) wp_parse_url( $url['loc'], PHP_URL_PATH ) ), '/' ) . '/';
-	$retired = array_keys( array_change_key_case( mm_redirect_map(), CASE_LOWER ) );
-	if ( in_array( $path, $retired, true ) || in_array( $path, mm_force_noindex_paths(), true ) ) {
+	$retired = array_keys( array_change_key_case( mmx_redirect_map(), CASE_LOWER ) );
+	if ( in_array( $path, $retired, true ) || in_array( $path, mmx_force_noindex_paths(), true ) ) {
 		return false;
 	}
 	return $url;
@@ -271,9 +271,9 @@ add_filter( 'wpseo_sitemap_entry', function ( $url, $type = '', $object = null )
 /* ---------- 3. Titles: 60 characters or fewer ---------- */
 
 /** Full title for a page that needs a hand-written one. Key is the page path. */
-function mm_title_overrides() {
+function mmx_title_overrides() {
 	$b = ' | MM Landscaping';
-	return apply_filters( 'mm_title_overrides', array(
+	return apply_filters( 'mmx_title_overrides', array(
 		'/fall-hardscaping-projects-to-complete-before-winter/'            => 'Fall Hardscaping Projects Before Winter' . $b,
 		'/preparing-your-landscape-for-winter/'                            => 'Preparing Your Landscape for Winter' . $b,
 		'/before-after-transforming-a-monroeville-backyard-with-paver-patios/' => 'Monroeville Paver Patio Transformation' . $b,
@@ -288,9 +288,9 @@ function mm_title_overrides() {
 }
 
 /** Override first; otherwise shorten the long brand suffix on titles over 60 characters. */
-function mm_fix_title( $title ) {
-	$over = mm_title_overrides();
-	$path = mm_current_path();
+function mmx_fix_title( $title ) {
+	$over = mmx_title_overrides();
+	$path = mmx_current_path();
 	if ( isset( $over[ $path ] ) ) {
 		return $over[ $path ];
 	}
@@ -300,16 +300,16 @@ function mm_fix_title( $title ) {
 	}
 	return $title;
 }
-add_filter( 'wpseo_title', 'mm_fix_title', 99 );
+add_filter( 'wpseo_title', 'mmx_fix_title', 99 );
 add_filter( 'pre_get_document_title', function ( $title ) {
-	return ( ! mm_seo_plugin_active() && $title ) ? mm_fix_title( $title ) : $title;
+	return ( ! mmx_seo_plugin_active() && $title ) ? mmx_fix_title( $title ) : $title;
 }, 99 );
 add_filter( 'document_title_parts', function ( $parts ) {
-	if ( mm_seo_plugin_active() || ! is_singular() ) {
+	if ( mmx_seo_plugin_active() || ! is_singular() ) {
 		return $parts;
 	}
-	$over = mm_title_overrides();
-	$path = mm_current_path();
+	$over = mmx_title_overrides();
+	$path = mmx_current_path();
 	if ( isset( $over[ $path ] ) ) {
 		return array( 'title' => $over[ $path ] );
 	}
@@ -319,9 +319,9 @@ add_filter( 'document_title_parts', function ( $parts ) {
 /* ---------- 4. Lead tracking (same handle as the site's existing script, so it never loads twice) ---------- */
 
 /** Page context the tracking script sends with every event: page_type, town, service. */
-function mm_page_context() {
+function mmx_page_context() {
 	$ctx  = array( 'page_type' => '', 'town' => '', 'service' => '' );
-	$path = trim( mm_current_path(), '/' );
+	$path = trim( mmx_current_path(), '/' );
 	$seg  = '' === $path ? array() : explode( '/', $path );
 	$svc  = array(
 		'hardscaping' => 'Hardscaping', 'landscape-design' => 'Landscape Design', 'paver-patios-walkways' => 'Paver Patios & Walkways',
@@ -344,24 +344,24 @@ function mm_page_context() {
 		}
 	} elseif ( isset( $seg[0] ) && 'guides' === $seg[0] ) {
 		$ctx['page_type'] = 'guide';
-	} elseif ( isset( mm_business()['services'][ $path ] ) ) {
+	} elseif ( isset( mmx_business()['services'][ $path ] ) ) {
 		$ctx['page_type'] = 'service';
-		$ctx['service']   = ucwords( mm_business()['services'][ $path ] );
+		$ctx['service']   = ucwords( mmx_business()['services'][ $path ] );
 	} elseif ( is_singular( 'post' ) ) {
 		$ctx['page_type'] = 'post';
 	} else {
 		$ctx['page_type'] = 'page';
 	}
-	return apply_filters( 'mm_page_context', $ctx );
+	return apply_filters( 'mmx_page_context', $ctx );
 }
 
 add_action( 'wp_enqueue_scripts', function () {
-	if ( wp_script_is( 'mm-tracking', 'enqueued' ) ) {
+	if ( mmx_old_core_active() || wp_script_is( 'mm-tracking', 'enqueued' ) ) {
 		return;
 	}
-	wp_enqueue_script( 'mm-tracking', plugins_url( 'assets/tracking.js', MM_CORE_FILE ), array(), MM_CORE_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
+	wp_enqueue_script( 'mm-tracking', plugins_url( 'assets/tracking.js', MMX_FILE ), array(), MMX_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
 	if ( false === strpos( (string) wp_scripts()->get_data( 'mm-tracking', 'before' ), 'mmPage' ) ) {
-		wp_add_inline_script( 'mm-tracking', 'window.mmPage=' . wp_json_encode( mm_page_context() ) . ';', 'before' );
+		wp_add_inline_script( 'mm-tracking', 'window.mmPage=' . wp_json_encode( mmx_page_context() ) . ';', 'before' );
 	}
 } );
 

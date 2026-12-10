@@ -4,22 +4,22 @@
  * (and installs it on its own when auto-updates are enabled) whenever the Version line on the
  * main branch is higher than the installed one.
  *
- * @package mm-core
+ * @package mm-seo-fixes
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if ( ! defined( 'MM_CORE_REPO' ) ) {
-	define( 'MM_CORE_REPO', 'https://github.com/MM-Landscaping/mm-core/' );
+if ( ! defined( 'MMX_REPO' ) ) {
+	define( 'MMX_REPO', 'https://github.com/MM-Landscaping/mm-core/' );
 }
 
-require_once MM_CORE_DIR . '/lib/plugin-update-checker/plugin-update-checker.php';
+require_once MMX_DIR . '/lib/plugin-update-checker/plugin-update-checker.php';
 
 use YahnisElsts\PluginUpdateChecker\v6\PucFactory;
 
 add_action( 'plugins_loaded', function () {
-	$checker = PucFactory::buildUpdateChecker( MM_CORE_REPO, MM_CORE_FILE, 'mm-core' );
+	$checker = PucFactory::buildUpdateChecker( MMX_REPO, MMX_FILE, 'mm-seo-fixes' );
 	$checker->setBranch( 'main' );
 }, 5 );

@@ -3,7 +3,7 @@
  * The one source of business facts. Change them here and the schema and /llms.txt follow.
  * Facts taken from the live site (contact and services pages), Dec 2026.
  *
- * @package mm-core
+ * @package mm-seo-fixes
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @return array
  */
-function mm_business() {
+function mmx_business() {
 	$defaults = array(
 		'name'       => 'MM Landscaping & Hardscaping',
 		'legal_name' => 'MM Landscaping & Hardscaping LLC',
@@ -51,20 +51,28 @@ function mm_business() {
 			'christmas-lighting'                     => 'Christmas lighting',
 		),
 	);
-	return apply_filters( 'mm_business', $defaults );
+	return apply_filters( 'mmx_business', $defaults );
+}
+
+/**
+ * True when the site's original MM Core plugin is active. That plugin runs the theme's page types,
+ * phone links, breadcrumbs, lead tracking and /llms.txt, so this plugin stays out of those jobs.
+ */
+function mmx_old_core_active() {
+	return function_exists( 'mm_page_meta' ) || function_exists( 'mm_service_areas' );
 }
 
 /**
  * True when Yoast SEO or Rank Math is handling titles, meta and the main schema graph.
  */
-function mm_seo_plugin_active() {
+function mmx_seo_plugin_active() {
 	return defined( 'WPSEO_VERSION' ) || defined( 'RANK_MATH_VERSION' );
 }
 
 /**
  * Plain-text description for a post: the excerpt, else the start of the content. Max ~155 characters.
  */
-function mm_page_description( $post = null ) {
+function mmx_page_description( $post = null ) {
 	$post = get_post( $post );
 	if ( ! $post ) {
 		return get_bloginfo( 'description' );
@@ -78,8 +86,8 @@ function mm_page_description( $post = null ) {
 }
 
 /** Areas served, as schema.org places. */
-function mm_areas_served() {
-	$b     = mm_business();
+function mmx_areas_served() {
+	$b     = mmx_business();
 	$areas = array();
 	foreach ( $b['counties'] as $county ) {
 		$areas[] = array( '@type' => 'AdministrativeArea', 'name' => $county . ', ' . $b['region'] );
@@ -91,7 +99,7 @@ function mm_areas_served() {
 }
 
 /** Logo URL: the Customizer logo, else the theme's logo file. */
-function mm_logo_url() {
+function mmx_logo_url() {
 	$logo = wp_get_attachment_image_url( (int) get_theme_mod( 'custom_logo' ), 'full' );
 	if ( ! $logo && file_exists( get_template_directory() . '/assets/img/logo-full.png' ) ) {
 		$logo = get_template_directory_uri() . '/assets/img/logo-full.png';
