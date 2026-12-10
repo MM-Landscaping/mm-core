@@ -20,7 +20,7 @@ WordPress checks the `main` branch of this repository. When `Version:` in `mm-se
 - `includes/meta.php`: fills empty meta descriptions and Open Graph tags; hand-written descriptions for Services, About, Gallery, Reviews and Blog.
 - `includes/sitemaps.php`: one sitemap (Yoast), no author or attachment pages, robots.txt welcome for AI search bots.
 - `includes/redirects.php`: 301 redirect map.
-- `includes/llms.php` and lead tracking: only used if MM Core is not active.
+- `includes/llms.php`: serves /llms.txt when MM Core is not active; when MM Core serves it, corrects the phone number and adds the office and owner lines. Lead tracking: only used if MM Core is not active.
 - `includes/business.php`: business facts. Change them here.
 
 Third-party library in `lib/plugin-update-checker`: Plugin Update Checker by Janis Elsts, MIT license.

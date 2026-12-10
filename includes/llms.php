@@ -9,6 +9,29 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * When MM Core serves /llms.txt, keep its text but correct the contact lines: the old phone number becomes
+ * the current one, and the office and owner lines are added under it. Started as the plugin loads, so it is
+ * in place before MM Core prints, whichever hook MM Core uses.
+ */
+function mmx_llms_fix_contacts( $text ) {
+	$b = mmx_business();
+	if ( ! is_string( $text ) || '' === $text || false !== strpos( $text, '<html' ) ) {
+		return $text;
+	}
+	$text = preg_replace( '/(?<![\d+])\(?856\)?[\s.\-]*417[\s.\-]*5339/', $b['phone'], $text );
+	$text = str_replace( 'Elimided', $b['owner'], $text );
+	if ( false === strpos( $text, '- Office:' ) ) {
+		$add  = "\n- Office: " . $b['office'] . ( false === strpos( $text, '- Owner:' ) ? "\n- Owner: " . $b['owner'] : '' );
+		$text = preg_replace( '/^(- Phone:[^\n]*)/m', '$1' . str_replace( '$', '\$', $add ), $text, 1 );
+	}
+	return $text;
+}
+
+if ( 'llms.txt' === trim( (string) parse_url( isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '', PHP_URL_PATH ), '/' ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput, WordPress.WP.AlternativeFunctions
+	ob_start( 'mmx_llms_fix_contacts' );
+}
+
 add_action( 'parse_request', function () {
 	$path = trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 	if ( 'llms.txt' !== $path || mmx_old_core_active() ) {
