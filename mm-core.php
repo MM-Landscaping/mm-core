@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MM Landscaping Core
  * Description: Business details, schema markup, meta and social tag fallbacks, sitemap and robots.txt fixes, redirects and /llms.txt for mmlandscapinghardscaping.com. Keeps working if the theme changes.
- * Version: 1.0.2
+ * Version: 1.0.3
  * Requires at least: 6.6
  * Requires PHP: 7.4
  * Author: MM Landscaping & Hardscaping LLC
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 define( 'MM_CORE_DIR', __DIR__ );
 define( 'MM_CORE_FILE', __FILE__ );
-define( 'MM_CORE_VERSION', '1.0.2' );
+define( 'MM_CORE_VERSION', '1.0.3' );
 
 require_once MM_CORE_DIR . '/includes/business.php';
 require_once MM_CORE_DIR . '/includes/schema.php';

@@ -89,6 +89,48 @@ function mm_fill_alt( $html ) {
 	}, $html );
 }
 
+/**
+ * The theme prints its own JSON-LD with a second Organization (#org), a second business node (#business)
+ * and its own WebPage. With Yoast active those repeat the completed Organization and Yoast's WebPage, so
+ * they are dropped and references point at Yoast's ids. Everything else in the theme's block stays.
+ */
+function mm_dedupe_theme_schema( $html ) {
+	if ( ! defined( 'WPSEO_VERSION' ) || false === strpos( $html, 'yoast-schema-graph' ) ) {
+		return $html;
+	}
+	$home = home_url( '/' );
+	return preg_replace_callback(
+		'#<script\b(?![^>]*(?:yoast-schema-graph|mm-core))[^>]*application/ld\+json[^>]*>(.*?)</script>#is',
+		function ( $m ) use ( $home ) {
+			$data = json_decode( $m[1], true );
+			if ( ! is_array( $data ) || empty( $data['@graph'] ) ) {
+				return $m[0];
+			}
+			$drop  = array( $home . '#org', $home . '#business' );
+			$graph = array();
+			foreach ( $data['@graph'] as $node ) {
+				$id   = isset( $node['@id'] ) ? $node['@id'] : '';
+				$type = isset( $node['@type'] ) ? (array) $node['@type'] : array();
+				if ( in_array( $id, $drop, true ) || ( in_array( 'WebPage', $type, true ) && '#webpage' === substr( $id, -8 ) ) ) {
+					continue;
+				}
+				$graph[] = $node;
+			}
+			if ( count( $graph ) === count( $data['@graph'] ) ) {
+				return $m[0];
+			}
+			if ( ! $graph ) {
+				return '';
+			}
+			$data['@graph'] = $graph;
+			$json = wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+			$json = str_replace( array( $home . '#org"', $home . '#business"' ), $home . '#organization"', $json );
+			return '<script type="application/ld+json">' . $json . '</script>';
+		},
+		$html
+	);
+}
+
 /** Final HTML pass: links skip redirects, and a FAQPage is added when the page has questions but no FAQ schema. */
 function mm_filter_html( $html ) {
 	if ( false === stripos( $html, '<html' ) ) {
@@ -105,6 +147,7 @@ function mm_filter_html( $html ) {
 		$html
 	);
 	$html = mm_fill_alt( $html );
+	$html = mm_dedupe_theme_schema( $html );
 	if ( is_singular() && false === strpos( $html, '"FAQPage"' ) ) {
 		$faqs = mm_faqs_from_html( $html, 'faq' === get_queried_object()->post_name );
 		if ( count( $faqs ) >= 2 ) {
@@ -143,8 +186,17 @@ add_filter( 'mm_redirect_map', function ( $map ) {
 		'/seo-homepage/pool-decking/'      => '/pool-decks/',
 		'/seo-homepage/decking/'           => '/custom-decks/',
 		'/seo-homepage/seo-services/'      => '/services/',
-	) );
+	), mm_junk_page_redirects() );
 } );
+
+/** Leftover template pages with no links to them. Shop pages only when no shop plugin is active. */
+function mm_junk_page_redirects() {
+	$map = array( '/sample-page/' => '/', '/homepage/' => '/' );
+	if ( ! class_exists( 'WooCommerce' ) ) {
+		$map += array( '/shop/' => '/', '/cart/' => '/', '/checkout/' => '/', '/my-account/' => '/' );
+	}
+	return $map;
+}
 
 /* ---------- 2. Which pages Google may index ---------- */
 
@@ -167,7 +219,11 @@ function mm_force_noindex_paths() {
 
 add_filter( 'wp_robots', function ( $robots ) {
 	$path = mm_current_path();
-	if ( in_array( $path, mm_force_index_paths(), true ) ) {
+	if ( is_category() || is_tag() ) {
+		unset( $robots['index'] );
+		$robots['noindex'] = true;
+		$robots['follow']  = true;
+	} elseif ( in_array( $path, mm_force_index_paths(), true ) ) {
 		unset( $robots['noindex'], $robots['nofollow'] );
 		$robots['index']  = true;
 		$robots['follow'] = true;
@@ -181,6 +237,9 @@ add_filter( 'wp_robots', function ( $robots ) {
 
 add_filter( 'wpseo_robots', function ( $robots ) {
 	$path = mm_current_path();
+	if ( is_category() || is_tag() ) {
+		return 'noindex, follow';
+	}
 	if ( in_array( $path, mm_force_index_paths(), true ) ) {
 		return 'index, follow';
 	}
@@ -189,6 +248,11 @@ add_filter( 'wpseo_robots', function ( $robots ) {
 	}
 	return $robots;
 }, 99 );
+
+/* Category and tag archives are thin lists of the same nine posts: keep them out of Google and the sitemap. */
+add_filter( 'wpseo_sitemap_exclude_taxonomy', function ( $exclude, $taxonomy ) {
+	return in_array( $taxonomy, array( 'category', 'post_tag' ), true ) ? true : $exclude;
+}, 10, 2 );
 
 /* Yoast sitemap: leave out redirecting, retired and noindex pages. */
 add_filter( 'wpseo_sitemap_entry', function ( $url, $type = '', $object = null ) {
@@ -298,4 +362,13 @@ add_action( 'wp_enqueue_scripts', function () {
 	if ( false === strpos( (string) wp_scripts()->get_data( 'mm-tracking', 'before' ), 'mmPage' ) ) {
 		wp_add_inline_script( 'mm-tracking', 'window.mmPage=' . wp_json_encode( mm_page_context() ) . ';', 'before' );
 	}
+} );
+
+/* ---------- 5. Lighter uploads from now on (existing images need a one-time bulk optimize) ---------- */
+
+add_filter( 'big_image_size_threshold', function () {
+	return 1920;
+} );
+add_filter( 'wp_editor_set_quality', function () {
+	return 80;
 } );
