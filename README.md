@@ -19,7 +19,7 @@ WordPress checks the `main` branch of this repository. When the `Version:` line 
 - `includes/meta.php`: fills empty meta descriptions and Open Graph tags.
 - `includes/sitemaps.php`: one sitemap (Yoast), no author or attachment pages, robots.txt welcome for AI search bots.
 - `includes/redirects.php`: 301 redirect map.
-- `includes/fixes.php`: audit fixes. Menu and body links skip redirects (`/request-a-quote/`, `/contact-us/` go straight to `/free-estimate/`), pages forced indexable or noindex, sitemap leaves out redirecting and noindex pages, titles kept to 60 characters, and the lead-tracking script (`assets/tracking.js`: click-to-call, estimate button clicks, form start, `generate_lead` on the thank-you page).
+- `includes/fixes.php`: audit fixes. Menu and body links skip redirects (`/request-a-quote/`, `/contact-us/` go straight to `/free-estimate/`), pages forced indexable or noindex, sitemap leaves out redirecting and noindex pages, titles kept to 60 characters, FAQPage schema built from the questions on the page, alt text for uploaded photos that have none, and the lead-tracking script (`assets/tracking.js`: click-to-call, estimate button clicks, form start, `generate_lead` on the thank-you page).
 - `includes/llms.php`: /llms.txt for AI assistants.
 
 Third-party library in `lib/plugin-update-checker`: Plugin Update Checker by Janis Elsts, MIT license.

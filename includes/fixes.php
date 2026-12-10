@@ -33,25 +33,102 @@ function mm_link_rewrites() {
 	) );
 }
 
+/** Question and answer pairs found in finished page HTML: <details>/<summary>, or <h3>questions?</h3> on the FAQ page. */
+function mm_faqs_from_html( $html, $is_faq_page = false ) {
+	$main = $html;
+	if ( preg_match( '#<main\b.*?</main>#is', $html, $m ) ) {
+		$main = $m[0];
+	}
+	$faqs = function_exists( 'mm_collect_faqs' ) ? mm_collect_faqs( $main ) : array();
+	if ( ! $faqs && $is_faq_page && preg_match_all( '#<h3\b[^>]*>(.*?)</h3>(.*?)(?=<h[1-6]\b|</section>|</main>)#is', $main, $matches, PREG_SET_ORDER ) ) {
+		foreach ( $matches as $m ) {
+			$q = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $m[1] ) ) );
+			$a = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $m[2] ) ) );
+			if ( '?' === substr( $q, -1 ) && strlen( $a ) > 10 ) {
+				$faqs[] = array( html_entity_decode( $q, ENT_QUOTES, 'UTF-8' ), html_entity_decode( $a, ENT_QUOTES, 'UTF-8' ) );
+			}
+		}
+	}
+	return $faqs;
+}
+
+/** Alt text from an upload's file name, or the page heading when the name is a camera code (IMG_2024..., DSC...). */
+function mm_alt_from_src( $src, $fallback ) {
+	$name = preg_replace( '#\.[a-z0-9]+$#i', '', wp_basename( (string) wp_parse_url( $src, PHP_URL_PATH ) ) );
+	$name = preg_replace( '#-(scaled|\d+x\d+|e\d{10,})$#i', '', $name );
+	$name = trim( preg_replace( '#[-_\s.]+#', ' ', $name ) );
+	if ( '' === $name || preg_match( '#^(img|dsc|pxl|mvimg|screenshot|image|photo|whatsapp)\b#i', $name ) || preg_match( '#\d{5,}#', $name ) || preg_match( '#^[0-9a-f ]{20,}$#i', $name ) ) {
+		return $fallback;
+	}
+	return ucfirst( $name );
+}
+
+/** Give uploaded photos with no alt text a description. Existing alt text is never changed. */
+function mm_fill_alt( $html ) {
+	$fallback = '';
+	if ( preg_match( '#<h1\b[^>]*>(.*?)</h1>#is', $html, $h ) ) {
+		$fallback = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $h[1] ) ) );
+	}
+	$fallback = ( $fallback ? $fallback : get_bloginfo( 'name' ) ) . ' project photo';
+	return preg_replace_callback( '#<img\b[^>]*>#i', function ( $m ) use ( $fallback ) {
+		$tag = $m[0];
+		if ( false === strpos( $tag, '/wp-content/uploads/' ) || preg_match( '#\b(aria-hidden=["\']true|role=["\']presentation)#i', $tag ) ) {
+			return $tag;
+		}
+		if ( preg_match( '#\balt=(["\'])(.*?)\1#is', $tag, $a ) && '' !== trim( $a[2] ) ) {
+			return $tag;
+		}
+		if ( ! preg_match( '#\bsrc=["\']([^"\']+)#i', $tag, $src ) ) {
+			return $tag;
+		}
+		$alt = esc_attr( mm_alt_from_src( $src[1], $fallback ) );
+		if ( preg_match( '#\balt=(["\']).*?\1#is', $tag ) ) {
+			return preg_replace( '#\balt=(["\']).*?\1#is', 'alt="' . $alt . '"', $tag, 1 );
+		}
+		return preg_replace( '#<img\b#i', '<img alt="' . $alt . '"', $tag, 1 );
+	}, $html );
+}
+
+/** Final HTML pass: links skip redirects, and a FAQPage is added when the page has questions but no FAQ schema. */
+function mm_filter_html( $html ) {
+	if ( false === stripos( $html, '<html' ) ) {
+		return $html;
+	}
+	$map  = mm_link_rewrites();
+	$host = preg_quote( wp_parse_url( home_url(), PHP_URL_HOST ), '#' );
+	$html = preg_replace_callback(
+		'#(\shref=)(["\'])(?:https?:)?(?://(?:www\.)?' . $host . ')?(/[^"\'\#?]*)([^"\']*)\2#i',
+		function ( $m ) use ( $map ) {
+			$path = strtolower( $m[3] );
+			return isset( $map[ $path ] ) ? $m[1] . $m[2] . home_url( $map[ $path ] ) . $m[4] . $m[2] : $m[0];
+		},
+		$html
+	);
+	$html = mm_fill_alt( $html );
+	if ( is_singular() && false === strpos( $html, '"FAQPage"' ) ) {
+		$faqs = mm_faqs_from_html( $html, 'faq' === get_queried_object()->post_name );
+		if ( count( $faqs ) >= 2 ) {
+			$schema = array(
+				'@context'   => 'https://schema.org',
+				'@type'      => 'FAQPage',
+				'@id'        => get_permalink() . '#faq',
+				'url'        => get_permalink(),
+				'mainEntity' => array_map( function ( $f ) {
+					return array( '@type' => 'Question', 'name' => $f[0], 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $f[1] ) );
+				}, $faqs ),
+			);
+			$tag  = '<script type="application/ld+json" class="mm-core-faq">' . wp_json_encode( $schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "</script>\n";
+			$html = preg_replace( '#</head>#i', str_replace( '$', '\\$', $tag ) . '</head>', $html, 1 );
+		}
+	}
+	return $html;
+}
+
 add_action( 'template_redirect', function () {
 	if ( is_admin() || is_feed() || is_robots() || is_trackback() || ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() ) ) {
 		return;
 	}
-	ob_start( function ( $html ) {
-		if ( false === stripos( $html, '<html' ) ) {
-			return $html;
-		}
-		$map  = mm_link_rewrites();
-		$host = preg_quote( wp_parse_url( home_url(), PHP_URL_HOST ), '#' );
-		return preg_replace_callback(
-			'#(\shref=)(["\'])(?:https?:)?(?://(?:www\.)?' . $host . ')?(/[^"\'\#?]*)([^"\']*)\2#i',
-			function ( $m ) use ( $map ) {
-				$path = strtolower( $m[3] );
-				return isset( $map[ $path ] ) ? $m[1] . $m[2] . home_url( $map[ $path ] ) . $m[4] . $m[2] : $m[0];
-			},
-			$html
-		);
-	} );
+	ob_start( 'mm_filter_html' );
 }, 1 );
 
 /* Old addresses still redirect, for bookmarks and other sites' links. */
