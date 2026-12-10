@@ -214,6 +214,7 @@ function mm_force_noindex_paths() {
 	return apply_filters( 'mm_force_noindex_paths', array(
 		'/thank-you/', '/sample-page/', '/shop/', '/cart/', '/checkout/', '/my-account/',
 		'/homepage/', '/services-copy/', '/inquiry/',
+		'/south-jersey-hardscaping/', // Google Ads landing page: keep it for ads, keep it out of search so it does not compete with /hardscaping/.
 	) );
 }
 
